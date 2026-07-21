@@ -1,0 +1,59 @@
+services:
+  # ===== MySQL 8.0 =====
+  mysql:
+    build:
+      context: .
+      args:
+        MYSQL_VERSION: ${MYSQL_VERSION}
+    image: mysql-custom:${MYSQL_VERSION}
+    container_name: ${MYSQL_CONTAINER_NAME}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      # ถ้ากำหนดใน .env จะสร้าง db/user ให้อัตโนมัติ (comment ไว้ก็ข้ามได้)
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-}
+      MYSQL_USER: ${MYSQL_USER:-}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-}
+    command:
+      - "mysqld"
+      - "--character-set-server=${MYSQL_CHARSET}"
+      - "--collation-server=${MYSQL_COLLATION}"
+    volumes:
+      - mysql_data:/var/lib/mysql   # Volume เก็บข้อมูลถาวร ลบ container ข้อมูลไม่หาย
+    networks:
+      - db_network
+    # ไม่เปิด port 3306 ออก host ตามที่ต้องการ (ใช้ผ่าน phpMyAdmin อย่างเดียว)
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===== phpMyAdmin =====
+  phpmyadmin:
+    image: phpmyadmin:${PMA_VERSION}
+    container_name: ${PMA_CONTAINER_NAME}
+    restart: unless-stopped
+    ports:
+      - "${PMA_PORT}:80"          # เข้าใช้งานที่ http://localhost:<PMA_PORT>
+    environment:
+      PMA_HOST: ${MYSQL_CONTAINER_NAME}
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: ${PMA_UPLOAD_LIMIT}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - db_network
+
+# ===== Volume เก็บข้อมูล MySQL =====
+volumes:
+  mysql_data:
+    name: ${MYSQL_VOLUME_NAME}
+
+# ===== Network ภายในให้ 2 container คุยกัน =====
+networks:
+  db_network:
+    name: ${NETWORK_NAME}
+    driver: bridge

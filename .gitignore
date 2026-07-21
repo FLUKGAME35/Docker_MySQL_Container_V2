@@ -1,0 +1,5 @@
+# อย่า commit .env จริง (มีรหัสผ่าน) ขึ้น git
+.env
+
+# commit ได้เฉพาะ .env.example ที่เป็นแม่แบบ
+!.env.example
