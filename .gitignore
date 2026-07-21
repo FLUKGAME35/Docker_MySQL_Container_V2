@@ -3,3 +3,7 @@
 
 # commit ได้เฉพาะ .env.example ที่เป็นแม่แบบ
 !.env.example
+
+# ไม่ commit ไฟล์ที่สร้างขึ้นเองจาก VS Code และ OS
+.vscode/
+.DS_Store
